@@ -1,0 +1,31 @@
+# The Zephyr workspace SolidSyslog's Zephyr lanes build against.
+#
+# This is the one place the Zephyr release is pinned. The image is built from
+# this file, and `west init -m` on this repository gives a developer the same
+# workspace on their own machine.
+#
+# Zephyr is pinned by commit, with the release that commit is beside it, so a
+# tag that moved could not move the workspace. The smoke test holds the two
+# together. Zephyr's own manifest pins every module by commit, and the
+# allowlist takes only the modules the SolidSyslog targets build against.
+manifest:
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: 41d10b59730406bbab4ca9f1fbbe9e96aafb4966 # v4.5.0
+      import:
+        name-allowlist:
+          - cmsis
+          - cmsis_6
+          - fatfs
+          - hal_stm32
+          - littlefs
+          - mbedtls
+          - tf-psa-crypto
+
+  self:
+    path: manifest

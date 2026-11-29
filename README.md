@@ -1,18 +1,108 @@
 # Zephyr Docker
 
 The container image [SolidSyslog](https://github.com/cososo-ltd/solid-syslog)'s Zephyr
-lanes build and run in, published as `ghcr.io/cososo-ltd/zephyr`.
+lanes build and run in: a west workspace at one pinned Zephyr release, the Zephyr SDK's
+Arm toolchain, QEMU and Behave.
 
-It is to carry the Zephyr SDK's Arm toolchain, west, QEMU, Behave, and a west workspace
-at one pinned Zephyr release. The manifest that pins the release will live here, so that
-it is stated once: the image is built from it, and `west init -m` on this repository
-gives a developer the workspace CI has.
+## Image
 
-## Status
+| Image | Built from | Carries | Use |
+|---|---|---|---|
+| `ghcr.io/cososo-ltd/zephyr` | `debian:trixie-slim`, pinned by digest | The Zephyr SDK's base bundle and its `arm-zephyr-eabi` toolchain at `/opt/zephyr-sdk`, a west workspace at `/opt/zephyrproject`, `west` and `behave` in a virtual environment on `PATH`, Debian's `qemu-system-arm`, CMake, Ninja and the devicetree compiler | Building a Zephyr application for an Arm board, running it under QEMU, and driving it with Behave |
 
-Nothing is published yet. The image, its publishing workflow and its smoke test arrive
-with [S37.01](https://github.com/cososo-ltd/solid-syslog/issues/1334), and the automation
-that moves its pins with [S37.15](https://github.com/cososo-ltd/solid-syslog/issues/1348).
+`ZEPHYR_BASE`, `ZEPHYR_SDK_INSTALL_DIR` and `ZEPHYR_TOOLCHAIN_VARIANT` are set, so an
+application outside the workspace builds against it:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/cososo-ltd/zephyr:latest \
+    west build -b mps2/an385 -d build/app path/to/app
+```
+
+The image is built on Debian and not on Zephyr's own CI image, which carries every
+toolchain Zephyr supports and is several times the size. Debian's QEMU is the one the
+other cross images of this family run their targets on.
+
+## What is pinned, and where
+
+Each pin is stated once, in the file that uses it, and not repeated here.
+
+| Pin | Stated in |
+|---|---|
+| The Zephyr release, as a commit with its tag beside it | [`west.yml`](west.yml) |
+| The modules taken from Zephyr's manifest | the allowlist in [`west.yml`](west.yml) |
+| The Zephyr SDK release, and the checksum of each archive | [`dockerfile`](dockerfile) |
+| `west` and Behave | [`dockerfile`](dockerfile) |
+| The Debian base, by digest | [`dockerfile`](dockerfile) |
+
+Zephyr's own manifest pins each module by commit, so the allowlist chooses modules and
+their revisions follow the Zephyr release. The SDK release is the one that Zephyr
+release names in its `SDK_VERSION` file. Behave matches SolidSyslog's
+`Bdd/requirements.txt`.
+
+Moving a pin is a pull request that edits the file. To move Zephyr, change the commit
+and the tag beside it in `west.yml` together, and move the SDK release and its checksums
+if the new Zephyr names another. The smoke test fails a pull request that moves one and
+not the other.
+
+## The same workspace on your own machine
+
+`west.yml` is an ordinary west manifest, so west makes the workspace CI has from this
+repository:
+
+```bash
+west init -m https://github.com/cososo-ltd/ZephyrDocker zephyrproject
+cd zephyrproject
+west update
+```
+
+That gives `zephyrproject/zephyr` at the pinned release and the allowlisted modules
+under `zephyrproject/modules`. Zephyr's
+[getting started guide](https://docs.zephyrproject.org/latest/develop/getting_started/index.html)
+has the host tools and the SDK it needs beside them.
+
+## Who the image runs as
+
+The default user is `developer`, user id 1000, as in the other images of this family,
+so that what a devcontainer writes in a mounted checkout belongs to the host's user.
+This repository's smoke test runs as that user. SolidSyslog's CI lanes run the image as
+root. Neither needs to write to the workspace:
+
+- west is told where Zephyr is when the image is built. It otherwise records that in
+  the workspace the first time a Zephyr command runs.
+- Zephyr keeps what it learns about the compiler in the user's cache directory, and
+  falls back to a directory in the workspace for a user with none. That directory is
+  writable by anyone.
+- git is told to trust every directory, since the workspace's owner is not always the
+  user asking.
+
+## Smoke test
+
+[`smoke/smoke.sh`](smoke/smoke.sh) runs inside a built image, as its default user:
+
+```bash
+docker build -f dockerfile -t zephyr:smoke .
+docker run --rm -v "$PWD:/smoke:ro" zephyr:smoke /smoke/smoke/smoke.sh /smoke/dockerfile /smoke/west.yml
+```
+
+It checks what the image carries and not any project built on it:
+
+- Each tool answers.
+- The workspace is at the commit `west.yml` names, and that commit is the release
+  written beside it.
+- The SDK is the release that Zephyr names, and the one the dockerfile pins.
+- Behave is the release the dockerfile pins.
+- Zephyr's `hello_world` sample builds for `nucleo_f767zi` and for `mps2/an385`, the
+  boards the SolidSyslog targets use, and prints its greeting under QEMU on the second.
+
+## Publishing
+
+The workflow builds the image and runs the smoke test on every pull request. A push to
+`main` publishes the image to the GitHub Container Registry as `latest` and as
+`sha-<short>`, the first seven characters of the commit it was built from. Consumers pin
+the digest of a `sha-<short>` tag.
+
+Nothing moves a pin or tells a consumer of a new image yet. Both arrive with
+[S37.15](https://github.com/cososo-ltd/solid-syslog/issues/1348).
 
 ## Licence
 
