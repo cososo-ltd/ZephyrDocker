@@ -63,8 +63,9 @@ has the host tools and the SDK it needs beside them.
 ## Who the image runs as
 
 The default user is `developer`, user id 1000, as in the other images of this family,
-so that what a devcontainer writes in a mounted checkout belongs to the host's user. CI
-runs it as root. Neither needs to write to the workspace:
+so that what a devcontainer writes in a mounted checkout belongs to the host's user.
+This repository's smoke test runs as that user. SolidSyslog's CI lanes run the image as
+root. Neither needs to write to the workspace:
 
 - west is told where Zephyr is when the image is built. It otherwise records that in
   the workspace the first time a Zephyr command runs.

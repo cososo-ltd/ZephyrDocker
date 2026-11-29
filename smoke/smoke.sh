@@ -46,6 +46,10 @@ version_field() {
     sed -n "s/^$1 *= *//p" "${ZEPHYR_BASE}/VERSION"
 }
 release="$(version_field VERSION_MAJOR).$(version_field VERSION_MINOR).$(version_field PATCHLEVEL)"
+# A release candidate carries the release's own numbers and says what it is
+# only here, so without this a candidate would pass as the release.
+prerelease="$(version_field EXTRAVERSION)"
+[ -z "${prerelease}" ] || release="${release}-${prerelease}"
 [ "${release}" = "${expected_release}" ] \
     || fail "Zephyr at ${commit} is ${release}, and west.yml says v${expected_release}"
 echo "Zephyr ${release} at ${commit}"

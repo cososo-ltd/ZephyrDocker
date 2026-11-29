@@ -71,8 +71,8 @@ RUN mkdir -m 1777 /opt/zephyrproject/zephyr/.cache
 
 # The user a devcontainer runs as, the one the other images of this family
 # have, so that what it writes in a mounted checkout belongs to the host's
-# user. It does not own the workspace, which nothing needs to write to. CI
-# runs as root.
+# user. It does not own the workspace, which nothing needs to write to.
+# SolidSyslog's CI lanes run the image as root.
 ARG USERNAME=developer
 ARG USER_UID=1000
 ARG USER_GID=${USER_UID}
