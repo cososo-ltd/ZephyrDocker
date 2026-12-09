@@ -1,0 +1,85 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Bumps the Zephyr release west.yml pins, the west release and the Debian base digest in the dockerfile, and the SHA-pinned actions in the publish workflow. A green pull request merges itself, except a Zephyr feature release and a major of anything; see README.md.",
+  "enabledManagers": [
+    "custom.regex",
+    "dockerfile",
+    "github-actions"
+  ],
+  "dependencyDashboard": true,
+  "automerge": true,
+  "automergeType": "pr",
+  "assignees": [
+    "DavidCozens"
+  ],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": null,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Zephyr revision in west.yml: a commit with the release tag it is in a comment beside it.",
+      "managerFilePatterns": [
+        "/^west\\.yml$/"
+      ],
+      "matchStrings": [
+        "revision: (?<currentDigest>[0-9a-f]{40}) # (?<currentValue>v\\S+)\\n"
+      ],
+      "depNameTemplate": "zephyr",
+      "packageNameTemplate": "https://github.com/zephyrproject-rtos/zephyr.git",
+      "datasourceTemplate": "git-tags",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "A '# renovate:' comment followed by the ARG <NAME>_VERSION it describes.",
+      "managerFilePatterns": [
+        "/^dockerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) packageName=(?<packageName>\\S+)\\nARG (?<depName>\\w+)_VERSION=(?<currentValue>\\S+)\\n"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "A Zephyr patch release and a feature release are offered apart, so an open feature release does not hold back the patches of the release in use.",
+      "matchDepNames": [
+        "zephyr"
+      ],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "A Zephyr feature release never merges itself. Once it is on main every later bump of the image is behind it, so it stays open, assigned to the maintainer, until SolidSyslog is ready for it.",
+      "matchDepNames": [
+        "zephyr"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "A major is platform work, not a bump (SUPPORT.md in solid-syslog). It waits on the Dependency Dashboard until ticked.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "A major never merges itself. An upstream major is platform work, and a GitHub Action's major is where its inputs change, which a pull request cannot exercise for the login, push and notify steps that run only on main.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    }
+  ],
+  "dockerfile": {
+    "managerFilePatterns": [
+      "/^dockerfile$/"
+    ]
+  }
+}
