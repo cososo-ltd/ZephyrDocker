@@ -36,6 +36,7 @@ ENV ZEPHYR_TOOLCHAIN_VARIANT=zephyr
 # west and Behave, in a virtual environment because Debian's Python is not
 # pip's to change. Behave is pinned to match SolidSyslog's Bdd/requirements.txt,
 # so this image and every other runner resolve to the same Behave.
+# renovate: datasource=pypi packageName=west
 ARG WEST_VERSION=1.5.0
 ARG BEHAVE_VERSION=1.3.3
 RUN python3 -m venv /opt/zephyr-venv \

@@ -39,10 +39,50 @@ their revisions follow the Zephyr release. The SDK release is the one that Zephy
 release names in its `SDK_VERSION` file. Behave matches SolidSyslog's
 `Bdd/requirements.txt`.
 
-Moving a pin is a pull request that edits the file. To move Zephyr, change the commit
-and the tag beside it in `west.yml` together, and move the SDK release and its checksums
-if the new Zephyr names another. The smoke test fails a pull request that moves one and
-not the other.
+## Keeping the pins current
+
+[Renovate](https://docs.renovatebot.com/), installed on the organisation as the Mend
+GitHub App, opens the pull request that moves a pin. `renovate.json` holds the
+configuration. It moves:
+
+- the Zephyr release, changing the commit and the tag beside it in `west.yml` together;
+- `west`, found by the `# renovate:` comment above its `ARG` in the dockerfile;
+- the digest of the Debian base;
+- the SHA-pinned actions in the publishing workflow.
+
+Two pins are moved by hand, in a pull request that edits the dockerfile:
+
+- The Zephyr SDK. Its release is whichever one the pinned Zephyr names, which Renovate
+  cannot read, and each archive is held to a checksum. A Zephyr release that names
+  another SDK fails the smoke test, which says which SDK is wanted. Move the SDK
+  release and both checksums on that pull request's branch.
+- Behave, which moves when SolidSyslog's `Bdd/requirements.txt` does.
+
+## What merges itself
+
+A Renovate pull request whose `build-and-push` check passes, smoke test included, merges
+itself: `renovate.json` sets `automerge`, and branch protection on `main` requires the
+check, so GitHub's auto-merge waits for it. That includes a Zephyr patch release. The
+publish that follows sends solid-syslog its bump pull request, and that one is merged by
+hand there.
+
+These come to the maintainer instead, by assignment, which is a GitHub notification:
+
+- A pull request whose check fails. Renovate assigns an automerge pull request only
+  then.
+- A Zephyr feature release, such as 4.5 to 4.6. Once it is on `main` every later bump
+  of the image is behind it, so it stays open until SolidSyslog is ready to move.
+- A major of a GitHub Action, which is where its inputs change. A pull request cannot
+  exercise that for the login, push and notify steps, which run only on `main`.
+
+A major of Zephyr or of `west` opens no pull request. Under SolidSyslog's support
+statement a new major is platform work, so it is listed on the Dependency Dashboard
+issue and opens only when ticked there. It does not merge itself then either.
+
+A publish that fails on `main` after a green pull request sends no event, so no bump
+pull request opens. solid-syslog's weekly Image Drift workflow is the alarm for that: it
+fails when the pin there lags this repository's `main` with no bump pull request to
+carry it.
 
 ## The same workspace on your own machine
 
@@ -101,8 +141,9 @@ The workflow builds the image and runs the smoke test on every pull request. A p
 `sha-<short>`, the first seven characters of the commit it was built from. Consumers pin
 the digest of a `sha-<short>` tag.
 
-Nothing moves a pin or tells a consumer of a new image yet. Both arrive with
-[S37.15](https://github.com/cososo-ltd/solid-syslog/issues/1348).
+The publish then sends solid-syslog an `image-published` event naming the image and the
+tag. Its Image Bump workflow answers with a pull request that moves every reference
+there onto the new digest and runs CI on it.
 
 ## Licence
 
