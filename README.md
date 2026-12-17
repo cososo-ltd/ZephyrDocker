@@ -2,13 +2,13 @@
 
 The container image [SolidSyslog](https://github.com/cososo-ltd/solid-syslog)'s Zephyr
 lanes build and run in: a west workspace at one pinned Zephyr release, the Zephyr SDK's
-Arm toolchain, QEMU and Behave.
+Arm toolchain, a host compiler, QEMU and Behave.
 
 ## Image
 
 | Image | Built from | Carries | Use |
 |---|---|---|---|
-| `ghcr.io/cososo-ltd/zephyr` | `debian:trixie-slim`, pinned by digest | The Zephyr SDK's base bundle and its `arm-zephyr-eabi` toolchain at `/opt/zephyr-sdk`, a west workspace at `/opt/zephyrproject`, `west` and `behave` in a virtual environment on `PATH`, Debian's `qemu-system-arm`, CMake, Ninja and the devicetree compiler | Building a Zephyr application for an Arm board, running it under QEMU, and driving it with Behave |
+| `ghcr.io/cososo-ltd/zephyr` | `debian:trixie-slim`, pinned by digest | The Zephyr SDK's base bundle and its `arm-zephyr-eabi` toolchain at `/opt/zephyr-sdk`, a west workspace at `/opt/zephyrproject`, `west` and `behave` in a virtual environment on `PATH`, Debian's `qemu-system-arm`, Debian's `gcc` and C library, CMake, Ninja and the devicetree compiler | Building a Zephyr application for an Arm board or for `native_sim`, running it under QEMU or as a program of the container, and driving it with Behave |
 
 `ZEPHYR_BASE`, `ZEPHYR_SDK_INSTALL_DIR` and `ZEPHYR_TOOLCHAIN_VARIANT` are set, so an
 application outside the workspace builds against it:
@@ -133,6 +133,8 @@ It checks what the image carries and not any project built on it:
 - Behave is the release the dockerfile pins.
 - Zephyr's `hello_world` sample builds for `nucleo_f767zi` and for `mps2/an385`, the
   boards the SolidSyslog targets use, and prints its greeting under QEMU on the second.
+- The same sample builds for `native_sim/native/64` with the host compiler, and prints
+  its greeting when run.
 
 ## Publishing
 

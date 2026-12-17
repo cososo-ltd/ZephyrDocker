@@ -1,15 +1,18 @@
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-LABEL Description="A pinned Zephyr workspace, the Arm toolchain, QEMU and Behave"
+LABEL Description="A pinned Zephyr workspace, the Arm toolchain, a host compiler, QEMU and Behave"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # What Zephyr's build needs from the host, QEMU to run what it builds, and
 # Python for west and Behave. QEMU is Debian's, the one the other cross images
 # of this family run their targets on, so a target behaves the same under each.
+# The compiler and C library are Debian's too: Zephyr's native_sim board builds
+# an application as a program of the machine it is built on, with the host's
+# compiler and not the SDK's.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates cmake device-tree-compiler file git gperf make \
-      ninja-build openssh-client python3 python3-venv qemu-system-arm sudo \
-      wget xz-utils \
+      ca-certificates cmake device-tree-compiler file gcc git gperf libc6-dev \
+      make ninja-build openssh-client python3 python3-venv qemu-system-arm \
+      sudo wget xz-utils \
  && rm -rf /var/lib/apt/lists/*
 
 # The Zephyr SDK: its base bundle, and of its toolchains only the Arm one. The

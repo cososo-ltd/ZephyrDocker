@@ -4,8 +4,8 @@
 # the commit the manifest names and is the release the manifest says that
 # commit is, the SDK is the one that release asks for, Behave is the release
 # the dockerfile pins, and a Zephyr sample builds for both boards the
-# SolidSyslog targets use and runs under QEMU on the one QEMU emulates. See
-# README.md.
+# SolidSyslog targets use and runs under QEMU on the one QEMU emulates, and
+# builds and runs for native_sim. See README.md.
 #
 # Usage, from the repository root:
 #   docker run --rm -v "$PWD:/smoke:ro" <image> /smoke/smoke/smoke.sh /smoke/dockerfile /smoke/west.yml
@@ -27,7 +27,7 @@ fail() {
 
 echo "== tools"
 gcc="${ZEPHYR_SDK_INSTALL_DIR}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc"
-for tool in west cmake ninja dtc "${gcc}" qemu-system-arm behave; do
+for tool in west cmake ninja dtc "${gcc}" gcc qemu-system-arm behave; do
     version="$("${tool}" --version 2>&1 | sed -n 1p)" || fail "${tool}: ${version}"
     printf '%-22s %s\n' "$(basename "${tool}")" "${version}"
 done
@@ -82,5 +82,15 @@ timeout 20 qemu-system-arm -M mps2-an385 -m 16M -display none -serial stdio \
     -kernel "${work}/mps2/zephyr/zephyr.elf" > "${work}/qemu.log" 2>&1 || true
 grep -F "Hello World! mps2" "${work}/qemu.log" \
     || { cat "${work}/qemu.log" >&2; fail "the sample printed no greeting under QEMU"; }
+
+echo "== builds for native_sim/native/64, and runs"
+west build -b native_sim/native/64 -d "${work}/native" "${sample}" > "${work}/native.log" 2>&1 \
+    || { cat "${work}/native.log" >&2; fail "the sample did not build for native_sim/native/64"; }
+
+# The sample idles here as it does under QEMU, so the simulator is told when
+# to stop, in its own time.
+"${work}/native/zephyr/zephyr.exe" -stop_at=1 > "${work}/native-run.log" 2>&1 || true
+grep -F "Hello World! native_sim" "${work}/native-run.log" \
+    || { cat "${work}/native-run.log" >&2; fail "the sample printed no greeting on native_sim"; }
 
 echo "== smoke passed"
