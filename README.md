@@ -8,7 +8,7 @@ Arm toolchain, a host compiler, QEMU and Behave.
 
 | Image | Built from | Carries | Use |
 |---|---|---|---|
-| `ghcr.io/cososo-ltd/zephyr` | `debian:trixie-slim`, pinned by digest | The Zephyr SDK's base bundle and its `arm-zephyr-eabi` toolchain at `/opt/zephyr-sdk`, a west workspace at `/opt/zephyrproject`, `west` and `behave` in a virtual environment on `PATH`, Debian's `qemu-system-arm`, Debian's `gcc` and C library, CMake, Ninja and the devicetree compiler | Building a Zephyr application for an Arm board or for `native_sim`, running it under QEMU or as a program of the container, and driving it with Behave |
+| `ghcr.io/cososo-ltd/zephyr` | `debian:trixie-slim`, pinned by digest | The Zephyr SDK's base bundle and its `arm-zephyr-eabi` toolchain at `/opt/zephyr-sdk`, a west workspace at `/opt/zephyrproject`, `west` and `behave` in a virtual environment on `PATH`, Debian's `qemu-system-arm`, Debian's `gcc` and C library, CMake, Ninja and the devicetree compiler | Building a Zephyr application for an Arm board or for `native_sim/native/64`, running it under QEMU or as a program of the container, and driving it with Behave. The 32-bit `native_sim` build is not included: it needs a 32-bit C library the image does not carry |
 
 `ZEPHYR_BASE`, `ZEPHYR_SDK_INSTALL_DIR` and `ZEPHYR_TOOLCHAIN_VARIANT` are set, so an
 application outside the workspace builds against it:
